@@ -5,16 +5,17 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
-class Documentos extends Model
+class Categoria extends Model
 {
     use HasFactory;
-    protected $table = "documentos";
 
     protected $fillable = [
-        "nome",
-        "caminho_logo",
-        "codigo"
+        'nome',
     ];
 
+    public function documentos()
+    {
+        return $this->hasMany(Documento::class);
+    }
 
 }
