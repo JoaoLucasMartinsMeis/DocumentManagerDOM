@@ -101,8 +101,11 @@ class Documento extends Model
 
     public function dataFormatada($campo = 'data_documento')
     {
-        return $this->$campo->format('d/m/Y');
+        return $this->$campo
+            ? $this->$campo->format('d/m/Y')
+            : null;
     }
+
 
     public function getExtensaoAttribute()
     {

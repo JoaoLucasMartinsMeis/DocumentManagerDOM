@@ -8,15 +8,15 @@ use Illuminate\Database\Eloquent\Model;
 class Versao extends Model
 {
     use HasFactory;
-    
+
     protected $fillable = [
         'documento_id',
         'user_id',
         'arquivo_path',
         'numero_versao',
         'mime_type',
-        'tamanho',    
-        'observacoes', 
+        'tamanho',
+        'observacoes',
     ];
 
     protected $casts = [
@@ -34,7 +34,7 @@ class Versao extends Model
         return $this->belongsTo(User::class, 'user_id');
     }
 
-    
+
     //MÉTODOS AUXILIARES:
     public function tamanhoFormatado()
     {
@@ -65,4 +65,10 @@ class Versao extends Model
 
         return $mimeToExt[$this->mime_type] ?? 'bin';
     }
+
+    public function isAtual()
+    {
+        return $this->documento->arquivo_path === $this->arquivo_path;
+    }
+
 }
