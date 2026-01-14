@@ -45,4 +45,24 @@ class User extends Authenticatable
             'password' => 'hashed',
         ];
     }
+    
+    /**
+     * ========== RELACIONAMENTOS ==========
+     */
+
+    /**
+     * Documentos criados por este usuário.
+     */
+    public function documentos()
+    {
+        return $this->hasMany(Documento::class);
+    }
+
+    /**
+     * Versões criadas por este usuário.
+     */
+    public function versoes()
+    {
+        return $this->hasMany(Versao::class);
+    }
 }

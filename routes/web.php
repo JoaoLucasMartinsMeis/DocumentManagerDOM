@@ -11,8 +11,8 @@ Route::get('/', function () {
 });
 
 Route::get('/dashboard', function () {
-    return view('dashboard');
-})->middleware(['auth', 'verified'])->name('dashboard');
+    return redirect()->route('documentos.index');
+})->name('dashboard');
 
 Route::middleware('auth')->group(function () {
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
@@ -31,6 +31,10 @@ Route::middleware('auth')->group(function () {
 
     Route::get('/relatorios', [DocumentoController::class, 'relatorios'])
         ->name('documentos.relatorios');
+
+    Route::get('/documentos/{documento}/visualizar-arquivo', [DocumentoController::class, 'visualizarArquivo'])
+        ->name('documentos.visualizar-arquivo')
+        ->middleware('auth'); // Só usuários logados
 
 
     Route::delete('/versoes/{versao}', [VersaoController::class, 'destroy'])

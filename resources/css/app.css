@@ -1,3 +1,28 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+/* resources/css/app.css */
+@import 'tailwindcss/base';
+@import 'tailwindcss/components';
+@import 'tailwindcss/utilities';
+
+/* Suas variáveis globais */
+:root {
+    --color-primary: #9370DB;
+    --color-primary-dark: #7B68EE;
+    --color-gray-100: #f8f9fa;
+    --color-gray-200: #e9ecef;
+    --color-gray-300: #dee2e6;
+    --color-gray-800: #343a40;
+}
+
+/* Estilos globais personalizados */
+body {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+}
+
+/* Classes utilitárias adicionais */
+.btn-purple {
+    @apply bg-[#9370DB] hover:bg-[#7B68EE] text-white font-medium py-2 px-4 rounded-lg transition-all duration-300 hover:shadow-lg hover:-translate-y-0.5;
+}
+
+.card {
+    @apply bg-white rounded-xl shadow-md border border-gray-200;
+}

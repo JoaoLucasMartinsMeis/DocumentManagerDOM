@@ -1,0 +1,285 @@
+
+/* resources/css/welcome.css */
+
+/* Variáveis específicas da welcome page */
+.welcome-section {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 2rem;
+    position: relative;
+    background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%);
+    overflow: hidden;
+}
+
+.welcome-background {
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: 50%;
+    height: 100%;
+    background: linear-gradient(135deg, #9370DB 0%, #7B68EE 100%);
+    opacity: 0.08;
+    z-index: 0;
+    border-radius: 0 0 0 100px;
+}
+
+.welcome-content {
+    position: relative;
+    z-index: 1;
+    text-align: center;
+    max-width: 800px;
+    margin: 0 auto;
+    padding: 2rem;
+}
+
+.welcome-title {
+    font-size: 3rem;
+    font-weight: 700;
+    margin-bottom: 1.5rem;
+    color: #333333;
+    line-height: 1.2;
+    letter-spacing: -0.5px;
+}
+
+.welcome-subtitle {
+    font-size: 1.25rem;
+    color: #666666;
+    margin-bottom: 3rem;
+    line-height: 1.6;
+    font-weight: 400;
+}
+
+.features-slider {
+    background: #f8f9fa;
+    border-radius: 20px;
+    padding: 2rem;
+    margin: 3rem auto;
+    position: relative;
+    overflow: hidden;
+    min-height: 280px;
+    max-width: 800px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.05);
+    border: 1px solid #e9ecef;
+}
+
+.slider-container {
+    display: flex;
+    transition: transform 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+    width: 100%;
+    position: relative;
+}
+
+.feature-slide {
+    min-width: 100%;
+    padding: 1.5rem;
+    text-align: center;
+    box-sizing: border-box;
+    position: relative;
+    overflow: hidden;
+}
+
+.feature-slide-content {
+    position: relative;
+    z-index: 2;
+    padding: 0 1rem;
+}
+
+.feature-icon {
+    font-size: 3rem;
+    margin-bottom: 1.5rem;
+    color: #9370DB;
+    transition: transform 0.3s ease;
+}
+
+.feature-title {
+    font-size: 1.5rem;
+    font-weight: 600;
+    margin-bottom: 1rem;
+    color: #333333;
+    letter-spacing: -0.3px;
+}
+
+.feature-description {
+    color: #666666;
+    font-size: 1.1rem;
+    line-height: 1.6;
+    max-width: 600px;
+    margin: 0 auto;
+    font-weight: 400;
+}
+
+.slider-indicators {
+    display: flex;
+    justify-content: center;
+    gap: 0.75rem;
+    margin-top: 2.5rem;
+}
+
+.slider-indicator {
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: #cccccc;
+    cursor: pointer;
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    opacity: 0.6;
+}
+
+.slider-indicator.active {
+    background: #9370DB;
+    opacity: 1;
+    transform: scale(1.2);
+    box-shadow: 0 0 10px rgba(147, 112, 219, 0.3);
+}
+
+.slider-navigation {
+    display: flex;
+    justify-content: center;
+    gap: 1.5rem;
+    margin-top: 2rem;
+}
+
+.slider-btn {
+    background: #f8f9fa;
+    border: 2px solid #9370DB;
+    color: #9370DB;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: all 0.3s;
+    font-size: 1.2rem;
+}
+
+.slider-btn:hover {
+    background: #9370DB;
+    color: white;
+    transform: translateY(-2px);
+}
+
+.auth-buttons {
+    position: absolute;
+    top: 2rem;
+    right: 2rem;
+    display: flex;
+    gap: 1rem;
+    z-index: 10;
+}
+
+.btn-login {
+    background: transparent;
+    color: #9370DB;
+    border: 2px solid #9370DB;
+    padding: 0.75rem 2rem;
+    border-radius: 10px;
+    font-weight: 600;
+    text-decoration: none;
+    transition: all 0.3s;
+}
+
+.btn-login:hover {
+    background: #9370DB;
+    color: white;
+    transform: translateY(-2px);
+}
+
+.btn-register {
+    background: #9370DB;
+    color: white;
+    padding: 0.75rem 2rem;
+    border-radius: 10px;
+    font-weight: 600;
+    text-decoration: none;
+    transition: all 0.3s;
+    border: 2px solid transparent;
+}
+
+.btn-register:hover {
+    background: #7B68EE;
+    transform: translateY(-2px);
+    box-shadow: 0 8px 20px rgba(147, 112, 219, 0.3);
+}
+
+.btn-dashboard {
+    background: #9370DB;
+    color: white;
+    border: none;
+    padding: 0.75rem 2rem;
+    border-radius: 10px;
+    font-weight: 600;
+    text-decoration: none;
+    transition: all 0.3s;
+}
+
+.btn-dashboard:hover {
+    background: #7B68EE;
+    transform: translateY(-2px);
+    box-shadow: 0 5px 15px rgba(147, 112, 219, 0.3);
+}
+
+/* Responsividade */
+@media (max-width: 768px) {
+    .welcome-title {
+        font-size: 2.2rem;
+    }
+    
+    .welcome-subtitle {
+        font-size: 1.1rem;
+        padding: 0 1rem;
+    }
+    
+    .features-slider {
+        padding: 1.5rem;
+        margin: 2rem 1rem;
+        min-height: 320px;
+    }
+    
+    .feature-slide {
+        padding: 1rem;
+    }
+    
+    .feature-title {
+        font-size: 1.3rem;
+    }
+    
+    .feature-description {
+        font-size: 1rem;
+        padding: 0 0.5rem;
+    }
+    
+    .auth-buttons {
+        position: relative;
+        top: auto;
+        right: auto;
+        justify-content: center;
+        margin-top: 2rem;
+        padding: 0 1rem;
+    }
+    
+    .welcome-background {
+        width: 100%;
+        border-radius: 0;
+        opacity: 0.05;
+    }
+}
+
+/* Animações */
+@keyframes slideIn {
+    from {
+        opacity: 0;
+        transform: translateY(20px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.animate-slide-in {
+    animation: slideIn 0.8s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+}

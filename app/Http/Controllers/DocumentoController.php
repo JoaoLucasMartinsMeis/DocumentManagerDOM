@@ -9,79 +9,78 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Str;
+use Barryvdh\DomPDF\Facade\Pdf;
 
 class DocumentoController extends Controller
 {
-    // ====================
-    // 1. LISTAR DOCUMENTOS
-    // ====================
+
     public function index(Request $request)
     {
-        // A: Pegar apenas documentos DO USUÁRIO ATUAL
-        // (Não precisa bloquear outros, cada um vê só os seus)
         $query = Documento::where('user_id', Auth::id())
-            ->with(['categoria']) // Trazer categoria junto
-            ->orderBy('created_at', 'desc'); // Mais novos primeiro
+            ->with(['categoria'])
+            ->orderBy('created_at', 'desc'); // Padrão: mais novos primeiro
 
-        // ========== FILTROS (OBRIGATÓRIOS PARA RELATÓRIOS) ==========
-
-        // FILTRO 1: Por nome do documento
+        // ========== FILTROS ==========
         if ($request->filled('nome')) {
-            // Busca parcial: "con" encontra "contrato", "documento"
             $query->where('nome_documento', 'like', '%' . $request->nome . '%');
         }
 
-        // FILTRO 2: Por DATA DO DOCUMENTO (data_documento)
-        // Ex: Documentos DE 2020, mas adicionados hoje
-        if ($request->filled('data_doc_inicio')) {
-            $query->whereDate('data_documento', '>=', $request->data_doc_inicio);
-        }
-        if ($request->filled('data_doc_fim')) {
-            $query->whereDate('data_documento', '<=', $request->data_doc_fim);
-        }
-
-        // FILTRO 3: Por DATA DE CADASTRO NO SISTEMA (created_at)
-        // Ex: Documentos cadastrados NA ÚLTIMA SEMANA
-        if ($request->filled('data_sis_inicio')) {
-            $query->whereDate('created_at', '>=', $request->data_sis_inicio);
-        }
-        if ($request->filled('data_sis_fim')) {
-            $query->whereDate('created_at', '<=', $request->data_sis_fim);
-        }
-
-        // FILTRO 4: Por categoria
         if ($request->filled('categoria_id')) {
             $query->where('categoria_id', $request->categoria_id);
         }
 
-        // FILTRO 5: Por tipo de arquivo (baseado no MIME Type)
         if ($request->filled('tipo')) {
             $tipos = [
                 'pdf' => 'application/pdf',
                 'docx' => 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
                 'png' => 'image/png',
-                'jpg' => 'image/jpeg', // jpeg e jpg são iguais
+                'jpg' => 'image/jpeg',
             ];
-
             if (isset($tipos[$request->tipo])) {
                 $query->where('mime_type', $tipos[$request->tipo]);
             }
         }
 
-        // ========== PAGINAÇÃO ==========
-        // Mostra 10 documentos por página
-        $documentos = $query->paginate(10);
+        // ========== ORDENAÇÃO ==========
+        if ($request->filled('ordenar')) {
+            switch ($request->ordenar) {
+                case 'created_at_asc':
+                    $query->orderBy('created_at', 'asc');
+                    break;
+                case 'data_documento_desc':
+                    $query->orderBy('data_documento', 'desc');
+                    break;
+                case 'data_documento_asc':
+                    $query->orderBy('data_documento', 'asc');
+                    break;
+                case 'nome_asc':
+                    $query->orderBy('nome_documento', 'asc');
+                    break;
+                case 'nome_desc':
+                    $query->orderBy('nome_documento', 'desc');
+                    break;
+                case 'tamanho_asc':
+                    $query->orderBy('tamanho', 'asc');
+                    break;
+                case 'tamanho_desc':
+                    $query->orderBy('tamanho', 'desc');
+                    break;
+                case 'created_at_desc':
+                default:
+                    $query->orderBy('created_at', 'desc');
+                    break;
+            }
+        }
 
-        // Traz todas categorias para o filtro
+        // ========== PAGINAÇÃO ==========
+        $documentos = $query->paginate(10);
         $categorias = Categoria::all();
 
-        // Retorna a view com os documentos filtrados
         return view('documentos.index', compact('documentos', 'categorias'));
     }
 
-    // ====================
-    // 2. FORMULÁRIO DE NOVO DOCUMENTO
-    // ====================
+
+
     public function create()
     {
         // Mostrar formulário para criar novo documento
@@ -96,9 +95,8 @@ class DocumentoController extends Controller
         return view('documentos.create', compact('categorias', 'documentoOriginal'));
     }
 
-    // ====================
-    // 3. SALVAR NOVO DOCUMENTO (UPLOAD)
-    // ====================
+
+
     public function store(Request $request)
     {
         // ========== VALIDAÇÃO DO FORMULÁRIO ==========
@@ -155,9 +153,8 @@ class DocumentoController extends Controller
             ->with('success', 'Documento cadastrado com sucesso!');
     }
 
-    // ====================
-    // 4. VISUALIZAR DOCUMENTO
-    // ====================
+
+
     public function show(Documento $documento)
     {
         // Segurança: documento pertence ao usuário
@@ -186,9 +183,8 @@ class DocumentoController extends Controller
         return view('documentos.show', compact('documento'));
     }
 
-    // ====================
-    // 5. VISUALIZAR DOCX
-    // ====================
+
+
     private function visualizarNoGoogleDocs(Documento $documento)
     {
         // URL pública do arquivo (OBRIGATÓRIO para o Google)
@@ -200,9 +196,8 @@ class DocumentoController extends Controller
         ]);
     }
 
-    // ====================
-    // 6. VISUALIZAÇÃO DIRETA NO NAVEGADOR
-    // ====================
+
+
     private function visualizarNoNavegador(Documento $documento)
     {
         // Caminho físico do arquivo no servidor
@@ -219,9 +214,8 @@ class DocumentoController extends Controller
         return response()->file($caminhoAbsoluto, $headers);
     }
 
-    // ====================
-    // 7. FORMULÁRIO DE EDIÇÃO (APENAS METADADOS)
-    // ====================
+
+
     public function edit(Documento $documento)
     {
         // Verificar permissão simples
@@ -233,9 +227,8 @@ class DocumentoController extends Controller
         return view('documentos.edit', compact('documento', 'categorias'));
     }
 
-    // ====================
-    // 8. ATUALIZAR METADADOS (NÃO CRIA NOVA VERSÃO)
-    // ====================
+
+
     public function update(Request $request, Documento $documento)
     {
         if ($documento->user_id !== Auth::id()) {
@@ -262,9 +255,8 @@ class DocumentoController extends Controller
             ->with('success', 'Documento atualizado com sucesso!');
     }
 
-    // ====================
-    // 9. EXCLUIR DOCUMENTO
-    // ====================
+
+
     public function destroy(Documento $documento)
     {
         if ($documento->user_id !== Auth::id()) {
@@ -286,9 +278,8 @@ class DocumentoController extends Controller
             ->with('success', 'Documento excluído com sucesso!');
     }
 
-    // ====================
-    // 10. NOVA VERSÃO (ALTERNATIVA À EDIÇÃO DIRETA)
-    // ====================
+
+
     public function novaVersao(Request $request, Documento $documento)
     {
         if ($documento->user_id !== Auth::id()) {
@@ -336,9 +327,8 @@ class DocumentoController extends Controller
             ->with('success', 'Nova versão adicionada com sucesso!');
     }
 
-    // ====================
-    // 11. DOWNLOAD
-    // ====================
+
+
     public function download(Documento $documento)
     {
         if ($documento->user_id !== Auth::id()) {
@@ -352,9 +342,8 @@ class DocumentoController extends Controller
         );
     }
 
-    // ====================
-    // 12. RELATÓRIOS
-    // ====================
+
+
     public function relatorios(Request $request)
     {
         // Query base - documentos do usuário
@@ -380,7 +369,7 @@ class DocumentoController extends Controller
             ]);
         }
 
-        // ========== EXPORTAÇÃO (DIFERENCIAL) ==========
+        // ========== EXPORTAÇÃO ==========
         if ($request->has('exportar') && $request->exportar == 'csv') {
             return $this->exportarRelatorioCSV($query->get());
         }
@@ -395,9 +384,8 @@ class DocumentoController extends Controller
         return view('documentos.relatorios', compact('documentos'));
     }
 
-    // ====================
-    // 13. EXPORTAR CSV
-    // ====================
+
+
     private function exportarRelatorioCSV($documentos)
     {
         $filename = "relatorio_documentos_" . date('Y-m-d') . ".csv";
@@ -440,15 +428,42 @@ class DocumentoController extends Controller
         return response()->stream($callback, 200, $headers);
     }
 
-    // ====================
-    // 14. EXPORTAR PDF
-    // ====================
+
+
     private function exportarRelatorioPDF($documentos)
     {
-        // Para PDF, instale: composer require barryvdh/laravel-dompdf
-        // Depois: return PDF::loadView(...)->download();
+        $data = [
+            'documentos' => $documentos,
+            'data_geracao' => now()->format('d/m/Y H:i'),
+            'usuario' => Auth::user()->name,
+        ];
 
-        // Por enquanto, retorna mensagem
-        return back()->with('info', 'Exportação PDF em desenvolvimento. Use CSV por enquanto.');
+        $pdf = Pdf::loadView('documentos.relatorio-pdf', $data);
+
+        return $pdf->download('relatorio_documentos_' . date('Y-m-d') . '.pdf');
+    }
+
+
+
+    public function visualizarArquivo(Documento $documento)
+    {
+        // Verifica se o documento pertence ao usuário logado
+        if ($documento->user_id !== auth()->id()) {
+            abort(403, 'Acesso não autorizado');
+        }
+
+        // Caminho físico do arquivo no servidor
+        $caminho = storage_path('app/public/' . $documento->arquivo_path);
+
+        // Verifica se o arquivo existe
+        if (!file_exists($caminho)) {
+            abort(404, 'Arquivo não encontrado');
+        }
+
+        // Serve o arquivo DIRETAMENTE do servidor para o navegador
+        return response()->file($caminho, [
+            'Content-Type' => $documento->mime_type,
+            'Content-Disposition' => 'inline' // Mostra no navegador, não força download
+        ]);
     }
 }

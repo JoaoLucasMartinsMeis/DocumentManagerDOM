@@ -59,7 +59,7 @@ class CategoriaController extends Controller
         if ($categoria->documentos()->exists()) {
             return redirect()
                 ->back()
-                ->with('error', 'Categoria possui documentos vinculados.');
+                ->with('error', 'Não é possível excluir a categoria, pois ela está em uso.');
         }
 
         $categoria->delete();
