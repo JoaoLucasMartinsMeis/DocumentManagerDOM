@@ -35,15 +35,15 @@
             const btnNovoUpload = document.getElementById('btn-novo-upload');
             const searchSection = document.querySelector('.search-section');
             
-            // Esconder "Novo Upload" em relatórios e categorias
-            if (currentPath.includes('/relatorios') || currentPath.includes('/categorias')) {
+            // Esconder "Novo Upload" em relatórios, perfil e categorias
+            if (currentPath.includes('/relatorios') || currentPath.includes('/profile') || currentPath.includes('/categorias')) {
                 if (btnNovoUpload) {
                     btnNovoUpload.style.display = 'none';
                 }
             }
             
-            // Esconder barra de pesquisa completamente em relatórios
-            if (currentPath.includes('/relatorios')) {
+            // Esconder barra de pesquisa completamente em relatórios e perfil
+            if (currentPath.includes('/relatorios') || currentPath.includes('/profile')) {
                 if (searchSection) {
                     searchSection.style.display = 'none';
                 }
@@ -157,7 +157,7 @@
     /* Ajustes no header para acomodar os novos elementos */
     .search-section {
         flex: 1;
-        max-width: 800px;
+        max-width: 100%;
     }
     
     .search-box {
@@ -173,7 +173,7 @@
         }
         
         .search-section {
-            max-width: 500px;
+            max-width: 100%;
         }
     }
 </style>

@@ -24,7 +24,7 @@
                         <div class="row">
                             <div class="col-md-6 mb-3">
                                 <label class="form-label">Nome</label>
-                                <input type="text" name="nome" class="form-control" value="{{ request('nome') }}" placeholder="Nome do documento...">
+                                <input type="text" name="nome" class="form-control" value="{{ request('nome') }}" placeholder="Nome do documento..." maxlength="50">
                             </div>
 
                             <div class="col-md-6 mb-3">

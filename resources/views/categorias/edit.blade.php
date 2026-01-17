@@ -45,6 +45,7 @@
                                     class="form-control border-start-0 py-2 input-purple-focus"
                                     value="{{ old('nome', $categoria->nome) }}"
                                     placeholder="Ex: Recursos Humanos"
+                                    maxlength="30"
                                     required
                                 >
                             </div>

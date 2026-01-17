@@ -12,8 +12,9 @@ class CategoriaController extends Controller
     {
         $query = Categoria::where('user_id', Auth::id());
 
-        if ($request->has('search')) {
-            $query->where('nome', 'like', '%' . $request->search . '%');
+        $term = $request->input('search', $request->input('nome'));
+        if (is_string($term) && trim($term) !== '') {
+            $query->where('nome', 'like', '%' . trim($term) . '%');
         }
 
         $categorias = $query->orderBy('nome')->paginate(10);
@@ -29,7 +30,7 @@ class CategoriaController extends Controller
     public function store(Request $request)
     {
         $request->validate([
-            'nome' => 'required|string|max:255|unique:categorias,nome,NULL,id,user_id,' . Auth::id(),
+            'nome' => 'required|string|max:30|unique:categorias,nome,NULL,id,user_id,' . Auth::id(),
         ]);
 
         Categoria::create([
@@ -60,7 +61,7 @@ class CategoriaController extends Controller
         }
 
         $request->validate([
-            'nome' => 'required|string|max:255|unique:categorias,nome,' . $categoria->id . ',id,user_id,' . Auth::id(),
+            'nome' => 'required|string|max:30|unique:categorias,nome,' . $categoria->id . ',id,user_id,' . Auth::id(),
         ]);
 
         $categoria->update([

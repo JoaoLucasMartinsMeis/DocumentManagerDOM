@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 use Carbon\Carbon;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Symfony\Component\Process\Process;
@@ -57,7 +58,9 @@ class DocumentoController extends Controller
 
         // ========== PAGINAÇÃO ==========
         $documentos = $query->paginate(10);
-        $categorias = Categoria::all();
+        $categorias = Categoria::where('user_id', Auth::id())
+            ->orderBy('nome')
+            ->get();
 
         return view('documentos.index', compact('documentos', 'categorias'));
     }
@@ -67,7 +70,9 @@ class DocumentoController extends Controller
     public function create()
     {
         // Mostrar formulário para criar novo documento
-        $categorias = Categoria::all();
+        $categorias = Categoria::where('user_id', Auth::id())
+            ->orderBy('nome')
+            ->get();
         $documentos = Documento::where('user_id', Auth::id())->get();
 
         // BÔNUS: Se veio de "nova versão", já vem com documento pré-selecionado
@@ -85,10 +90,10 @@ class DocumentoController extends Controller
     {
         // ========== VALIDAÇÃO DO FORMULÁRIO ==========
         $request->validate([
-            'nome_documento' => 'required|string|max:255',
+            'nome_documento' => 'required|string|max:50',
             'data_documento' => 'required|date|before_or_equal:today',
             'localizacao_fisica' => 'nullable|string|max:255',
-            'categoria_id' => 'nullable|exists:categorias,id',
+            'categoria_id' => ['nullable', Rule::exists('categorias', 'id')->where('user_id', Auth::id())],
             'arquivo' => 'required|file|mimes:pdf,docx,png,jpg,jpeg|max:10240', // 10MB
         ]);
 
@@ -245,7 +250,9 @@ class DocumentoController extends Controller
             abort(403, 'Acesso não autorizado');
         }
 
-        $categorias = Categoria::all();
+        $categorias = Categoria::where('user_id', Auth::id())
+            ->orderBy('nome')
+            ->get();
         return view('documentos.edit', compact('documento', 'categorias'));
     }
 
@@ -259,10 +266,10 @@ class DocumentoController extends Controller
 
         // Validação apenas dos metadados
         $request->validate([
-            'nome_documento' => 'required|string|max:255',
+            'nome_documento' => 'required|string|max:50',
             'data_documento' => 'required|date|before_or_equal:today',
             'localizacao_fisica' => 'nullable|string|max:255',
-            'categoria_id' => 'nullable|exists:categorias,id',
+            'categoria_id' => ['nullable', Rule::exists('categorias', 'id')->where('user_id', Auth::id())],
         ]);
 
         // Atualizar apenas informações do documento
@@ -355,11 +362,10 @@ class DocumentoController extends Controller
             abort(403, 'Acesso não autorizado');
         }
 
-        // Força o download do arquivo
-        return Storage::disk('public')->download(
-            $documento->arquivo_path, // Caminho do arquivo
-            $documento->nome_documento . '.' . $documento->extensao // Nome do download
-        );
+        $absolutePath = storage_path('app/public/' . $documento->arquivo_path);
+        $downloadName = $documento->nome_documento . '.' . $documento->extensao;
+
+        return response()->download($absolutePath, $downloadName);
     }
 
 
@@ -378,7 +384,9 @@ class DocumentoController extends Controller
 
         // 3. Se não for exportação, pagina para visualizar na tela
         $documentos = $query->paginate(20)->withQueryString();
-        $categorias = Categoria::all();
+        $categorias = Categoria::where('user_id', Auth::id())
+            ->orderBy('nome')
+            ->get();
 
         return view('relatorios.relatorios', compact('documentos', 'categorias', 'filtrosLegiveis'));
     }
@@ -400,7 +408,9 @@ class DocumentoController extends Controller
         // --- 2. Filtro por Categoria ---
         if ($request->filled('categoria_id')) {
             $query->where('categoria_id', $request->categoria_id);
-            $catNome = Categoria::find($request->categoria_id)->nome ?? 'N/A';
+            $catNome = Categoria::where('user_id', Auth::id())
+                ->where('id', $request->categoria_id)
+                ->value('nome') ?? 'N/A';
             $filtrosTexto[] = "Categoria: {$catNome}";
         }
 

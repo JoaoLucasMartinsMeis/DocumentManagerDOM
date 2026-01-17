@@ -5,18 +5,16 @@
 @push('styles')
     <style>
         .profile-container {
-            padding-left: 280px;
             box-sizing: border-box;
             display: flex;
-            justify-content: flex-start;
             width: 100%;
-            min-height: 100vh;
+            justify-content: center;
         }
 
         .profile-wrapper {
             width: 100%;
-            max-width: 1200px;
-            padding: 40px 40px;
+            max-width: 900px;
+            padding: 0;
             box-sizing: border-box;
         }
 
@@ -194,7 +192,7 @@
 
         @media (max-width: 768px) {
             .profile-container {
-                padding-left: 0;
+                justify-content: stretch;
             }
 
             .profile-section {

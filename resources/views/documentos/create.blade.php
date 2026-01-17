@@ -81,6 +81,7 @@
                                         <i class="fas fa-file-alt text-purple"></i>
                                     </span>
                                     <input type="text" class="form-control input-purple-focus" id="nome_documento" name="nome_documento" required
+                                        maxlength="50"
                                         value="{{ old('nome_documento', $documentoOriginal->nome_documento ?? '') }}">
                                 </div>
                             </div>
