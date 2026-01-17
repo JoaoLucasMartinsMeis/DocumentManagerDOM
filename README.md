@@ -23,12 +23,15 @@ Para rodar essa aplicação em sua máquina siga na ordem os seguintes passos:
 
 ## 2 - Abra o seu Mysql Workbench e crie o Schema "documentdom"
 
+
 ## 3 - Crie uma cópia do arquivo ".env.example" e renomeie a cópia para ".env"
+
 
 ## 4 - No campo "DB_CONNECTION=mysql" do ".env" descomente e coloque as informações de seu banco de dados (Nome do banco, usuário e senha)
 
 
-Abra o terminal e nele, digite esses comandos em ordem:
+## Abra o terminal e nele, digite esses comandos em ordem:
+
 
 ## 5 - Use o comando "composer install"
 
