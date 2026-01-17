@@ -1,6 +1,6 @@
 
 
-# BEM VINDO AO GERENCIADOR DE ARQUIVOS -> DOCUMENT DOM <-
+# BEM VINDO AO GERENCIADOR DE ARQUIVOS DOCUMENT DOM
 
 Para rodar essa aplicação em sua máquina siga na ordem os seguintes passos:
 
