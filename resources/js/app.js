@@ -13,19 +13,19 @@ document.addEventListener('DOMContentLoaded', function() {
     var tooltipList = tooltipTriggerList.map(function (tooltipTriggerEl) {
         return new bootstrap.Tooltip(tooltipTriggerEl);
     });
-    
+
     // Popovers
     var popoverTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="popover"]'));
     var popoverList = popoverTriggerList.map(function (popoverTriggerEl) {
         return new bootstrap.Popover(popoverTriggerEl);
     });
-    
+
     // Auto-focus na pesquisa
     if (window.location.pathname.includes('documentos')) {
         const searchInput = document.querySelector('input[name="nome"]');
         if (searchInput) searchInput.focus();
     }
-    
+
     // Centralizar conteúdo das páginas
     const mainCards = document.querySelectorAll('.app-main .card:not(.mx-auto)');
     mainCards.forEach(card => {
@@ -59,7 +59,7 @@ function validarDataLimites(input) {
     const dataSelecionada = new Date(input.value);
     const anoMinimo = new Date(hoje.getFullYear() - 1000, 0, 1);
     const anoMaximo = new Date(hoje.getFullYear() + 1, 11, 31);
-    
+
     if (dataSelecionada < anoMinimo || dataSelecionada > anoMaximo) {
         alert('Data fora do intervalo permitido (1000 anos atrás a 1 ano no futuro)');
         input.value = '';

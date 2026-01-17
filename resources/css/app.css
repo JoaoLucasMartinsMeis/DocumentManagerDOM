@@ -3,14 +3,21 @@
 @import 'tailwindcss/components';
 @import 'tailwindcss/utilities';
 
-/* Suas variáveis globais */
+/* Variáveis globais centralizadas */
 :root {
     --color-primary: #9370DB;
     --color-primary-dark: #7B68EE;
     --color-gray-100: #f8f9fa;
     --color-gray-200: #e9ecef;
     --color-gray-300: #dee2e6;
+    --color-gray-600: #6c757d;
+    --color-gray-700: #495057;
     --color-gray-800: #343a40;
+    --header-height: 88px;
+    --sidebar-width: 312px;
+    --transition: all 0.3s ease;
+    --box-shadow-hover: 0 5px 15px rgba(0, 0, 0, 0.1);
+    --border-radius: 10px;
 }
 
 /* Estilos globais personalizados */
@@ -25,4 +32,19 @@ body {
 
 .card {
     @apply bg-white rounded-xl shadow-md border border-gray-200;
+}
+
+/* Bootstrap Modal Backdrop Fix */
+.modal-backdrop {
+    opacity: 0.5 !important;
+    pointer-events: auto !important;
+}
+
+.modal.show {
+    display: block !important;
+    z-index: 1060 !important;
+}
+
+.modal-backdrop.show {
+    opacity: 0.5;
 }

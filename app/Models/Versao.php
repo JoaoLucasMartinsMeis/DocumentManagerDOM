@@ -9,6 +9,8 @@ class Versao extends Model
 {
     use HasFactory;
 
+    protected $table = 'versoes';
+
     protected $fillable = [
         'documento_id',
         'user_id',
@@ -16,7 +18,6 @@ class Versao extends Model
         'numero_versao',
         'mime_type',
         'tamanho',
-        'observacoes',
     ];
 
     protected $casts = [

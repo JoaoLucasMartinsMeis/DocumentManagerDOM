@@ -21,23 +21,23 @@ class VersaoController extends Controller
         if ($versao->documento->user_id !== Auth::id()) {
             abort(403, 'Acesso não autorizado');
         }
-        
+
         // Não pode excluir se for a única versão
         if ($versao->documento->versoes()->count() <= 1) {
             return back()->with('error', 'Não é possível excluir a única versão.');
         }
-        
+
         // Não pode excluir versão atual (por segurança)
         if ($versao->isAtual()) {
             return back()->with('error', 'Não é possível excluir a versão atual.');
         }
-        
+
         // Deletar arquivo físico
         Storage::disk('public')->delete($versao->arquivo_path);
-        
+
         // Deletar registro
         $versao->delete();
-        
+
         return back()->with('success', 'Versão excluída com sucesso!');
     }
 
@@ -47,37 +47,45 @@ class VersaoController extends Controller
      */
     public function restaurar(Versao $versao)
     {
+        // 1. Segurança
         if ($versao->documento->user_id !== Auth::id()) {
-            abort(403, 'Acesso não autorizado');
+            abort(403);
         }
-        
+
         $documento = $versao->documento;
-        $proximaVersao = $documento->proximaVersao();
-        
-        // 1. Copiar arquivo físico (nova cópia)
+
+        // 2. Calcula qual será o número da nova versão (Ex: se tem v1, v2, v3, a nova será v4)
+        // Usamos o método auxiliar do seu model ou calculamos manualmente
+        $proximaVersao = $documento->versoes()->max('numero_versao') + 1;
+
+        // 3. Gerar novo arquivo físico (Cópia do arquivo da versão antiga)
+        // É importante gerar um novo nome para não sobrescrever nada
         $novoNome = Str::uuid() . '.' . $versao->extensao;
         $novoCaminho = 'versoes/' . $novoNome;
+
+        // Copia do path antigo para o novo path
         Storage::disk('public')->copy($versao->arquivo_path, $novoCaminho);
-        
-        // 2. Criar NOVA versão (cópia da antiga)
+
+        // 4. Criar o registro da NOVA versão no banco
         Versao::create([
             'documento_id' => $documento->id,
             'user_id' => Auth::id(),
-            'arquivo_path' => $novoCaminho,
-            'numero_versao' => $proximaVersao,
+            'arquivo_path' => $novoCaminho, // Caminho novo
+            'numero_versao' => $proximaVersao, // v4
             'mime_type' => $versao->mime_type,
             'tamanho' => $versao->tamanho,
-            'observacoes' => "Restaurada da versão {$versao->numero_versao}",
         ]);
-        
-        // 3. Atualizar documento para apontar para NOVA versão
+
+        // 5. Atualizar o Documento Pai para apontar para essa nova versão
         $documento->update([
             'arquivo_path' => $novoCaminho,
             'mime_type' => $versao->mime_type,
             'tamanho' => $versao->tamanho,
+            // Opcional: Atualizar a data de modificação explicitamente se necessário
+            'updated_at' => now(),
         ]);
-        
-        return back()->with('success', "Versão restaurada como versão {$proximaVersao}!");
+
+        return back()->with('success', "Documento restaurado! Uma nova versão (v{$proximaVersao}) foi criada.");
     }
 
     /**
@@ -88,9 +96,9 @@ class VersaoController extends Controller
         if ($versao->documento->user_id !== Auth::id()) {
             abort(403, 'Acesso não autorizado');
         }
-        
+
         $nomeArquivo = "{$versao->documento->nome_documento}_v{$versao->numero_versao}.{$versao->extensao}";
-        
+
         return Storage::disk('public')->download($versao->arquivo_path, $nomeArquivo);
     }
 }

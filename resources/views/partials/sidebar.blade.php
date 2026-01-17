@@ -25,5 +25,27 @@
             </a>
         </li>
 
+        <!-- DIVIDER -->
+        <li class="sidebar-divider"></li>
+
+        <!-- USER OPTIONS -->
+        <li class="sidebar-item">
+            <a href="{{ route('profile.edit') }}"
+                class="sidebar-link {{ request()->routeIs('profile.*') ? 'active' : '' }}">
+                <i class="fas fa-user sidebar-icon"></i>
+                <span class="sidebar-text">Perfil</span>
+            </a>
+        </li>
+
+        <li class="sidebar-item">
+            <form method="POST" action="{{ route('logout') }}" class="mb-0">
+                @csrf
+                <button type="submit" class="sidebar-link" style="width: 100%; text-align: left; border: none; background: none; cursor: pointer;">
+                    <i class="fas fa-sign-out-alt sidebar-icon"></i>
+                    <span class="sidebar-text">Sair</span>
+                </button>
+            </form>
+        </li>
+
     </ul>
 </aside>

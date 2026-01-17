@@ -8,8 +8,11 @@ use App\Models\Versao;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
+use Carbon\Carbon;
 use Barryvdh\DomPDF\Facade\Pdf;
+use Symfony\Component\Process\Process;
 
 class DocumentoController extends Controller
 {
@@ -17,33 +20,14 @@ class DocumentoController extends Controller
     public function index(Request $request)
     {
         $query = Documento::where('user_id', Auth::id())
-            ->with(['categoria'])
-            ->orderBy('created_at', 'desc'); // Padrão: mais novos primeiro
-
-        // ========== FILTROS ==========
-        if ($request->filled('nome')) {
-            $query->where('nome_documento', 'like', '%' . $request->nome . '%');
-        }
-
-        if ($request->filled('categoria_id')) {
-            $query->where('categoria_id', $request->categoria_id);
-        }
-
-        if ($request->filled('tipo')) {
-            $tipos = [
-                'pdf' => 'application/pdf',
-                'docx' => 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-                'png' => 'image/png',
-                'jpg' => 'image/jpeg',
-            ];
-            if (isset($tipos[$request->tipo])) {
-                $query->where('mime_type', $tipos[$request->tipo]);
-            }
-        }
+            ->with(['categoria', 'versoes']);
 
         // ========== ORDENAÇÃO ==========
         if ($request->filled('ordenar')) {
             switch ($request->ordenar) {
+                case 'created_at_desc':
+                    $query->orderBy('created_at', 'desc');
+                    break;
                 case 'created_at_asc':
                     $query->orderBy('created_at', 'asc');
                     break;
@@ -65,11 +49,10 @@ class DocumentoController extends Controller
                 case 'tamanho_desc':
                     $query->orderBy('tamanho', 'desc');
                     break;
-                case 'created_at_desc':
-                default:
-                    $query->orderBy('created_at', 'desc');
-                    break;
             }
+        } else {
+            // Ordenação padrão: mais novos primeiro
+            $query->orderBy('created_at', 'desc');
         }
 
         // ========== PAGINAÇÃO ==========
@@ -85,6 +68,7 @@ class DocumentoController extends Controller
     {
         // Mostrar formulário para criar novo documento
         $categorias = Categoria::all();
+        $documentos = Documento::where('user_id', Auth::id())->get();
 
         // BÔNUS: Se veio de "nova versão", já vem com documento pré-selecionado
         $documentoOriginal = null;
@@ -92,7 +76,7 @@ class DocumentoController extends Controller
             $documentoOriginal = Documento::find(request('de_documento_id'));
         }
 
-        return view('documentos.create', compact('categorias', 'documentoOriginal'));
+        return view('documentos.create', compact('categorias', 'documentos', 'documentoOriginal'));
     }
 
 
@@ -102,7 +86,7 @@ class DocumentoController extends Controller
         // ========== VALIDAÇÃO DO FORMULÁRIO ==========
         $request->validate([
             'nome_documento' => 'required|string|max:255',
-            'data_documento' => 'required|date',
+            'data_documento' => 'required|date|before_or_equal:today',
             'localizacao_fisica' => 'nullable|string|max:255',
             'categoria_id' => 'nullable|exists:categorias,id',
             'arquivo' => 'required|file|mimes:pdf,docx,png,jpg,jpeg|max:10240', // 10MB
@@ -122,10 +106,49 @@ class DocumentoController extends Controller
 
         // ========== SALVAR NO STORAGE (COMO GOOGLE DRIVE) ==========
         // O arquivo é COPIADO do seu PC para a pasta da aplicação
-        $caminho = $arquivo->storeAs('documentos', $nomeUnico, 'public');
-        // Agora tem uma cópia em: storage/app/public/documentos/a1b2c3d4.pdf
+        $caminho = $arquivo->storeAs('versoes', $nomeUnico, 'public');
+        // Agora tem uma cópia em: storage/app/public/versoes/a1b2c3d4.pdf
 
-        // ========== SALVAR NO BANCO DE DADOS ==========
+        // ========== VERIFICAR SE É NOVA VERSÃO ==========
+        if ($request->filled('de_documento_id')) {
+            // CRIAR NOVA VERSÃO DE DOCUMENTO EXISTENTE
+            $documentoOriginal = Documento::findOrFail($request->de_documento_id);
+
+            // Verificar se pertence ao usuário
+            if ($documentoOriginal->user_id !== Auth::id()) {
+                abort(403, 'Acesso não autorizado');
+            }
+
+            // ========== SALVAR NO STORAGE ==========
+            $caminho = $arquivo->storeAs('versoes', $nomeUnico, 'public');
+
+            // Atualizar dados do documento
+            $documentoOriginal->update([
+                'nome_documento' => $request->nome_documento,
+                'data_documento' => $request->data_documento,
+                'localizacao_fisica' => $request->localizacao_fisica,
+                'categoria_id' => $request->categoria_id,
+                'arquivo_path' => $caminho,
+                'mime_type' => $mimeType,
+                'tamanho' => $tamanho,
+            ]);
+
+            // Criar nova versão
+            $numeroVersao = $documentoOriginal->versoes()->max('numero_versao') + 1;
+            Versao::create([
+                'documento_id' => $documentoOriginal->id,
+                'user_id' => Auth::id(),
+                'arquivo_path' => $caminho,
+                'numero_versao' => $numeroVersao,
+                'mime_type' => $mimeType,
+                'tamanho' => $tamanho,
+            ]);
+
+            return redirect()->route('documentos.index')
+                ->with('success', 'Nova versão criada com sucesso!');
+        }
+
+        // ========== SALVAR NO BANCO DE DADOS (NOVO DOCUMENTO) ==========
         $documento = Documento::create([
             'nome_documento' => $request->nome_documento,
             'data_documento' => $request->data_documento,
@@ -145,7 +168,6 @@ class DocumentoController extends Controller
             'numero_versao' => 1,
             'mime_type' => $mimeType,
             'tamanho' => $tamanho,
-            'observacoes' => 'Versão inicial',
         ]);
 
         // ========== REDIRECIONAR COM MENSAGEM ==========
@@ -238,7 +260,7 @@ class DocumentoController extends Controller
         // Validação apenas dos metadados
         $request->validate([
             'nome_documento' => 'required|string|max:255',
-            'data_documento' => 'required|date',
+            'data_documento' => 'required|date|before_or_equal:today',
             'localizacao_fisica' => 'nullable|string|max:255',
             'categoria_id' => 'nullable|exists:categorias,id',
         ]);
@@ -289,7 +311,6 @@ class DocumentoController extends Controller
         // Validação do NOVO arquivo
         $request->validate([
             'arquivo' => 'required|file|mimes:pdf,docx,png,jpg,jpeg|max:10240',
-            'observacoes' => 'nullable|string|max:500',
         ]);
 
         // Processar NOVO arquivo
@@ -312,7 +333,6 @@ class DocumentoController extends Controller
             'numero_versao' => $proximaVersao,
             'mime_type' => $mimeType,
             'tamanho' => $tamanho,
-            'observacoes' => $request->observacoes ?? "Versão {$proximaVersao}",
         ]);
 
         // ========== ATUALIZAR DOCUMENTO PRINCIPAL ==========
@@ -346,104 +366,119 @@ class DocumentoController extends Controller
 
     public function relatorios(Request $request)
     {
-        // Query base - documentos do usuário
-        $query = Documento::where('user_id', Auth::id())
-            ->with(['categoria'])
-            ->orderBy('created_at', 'desc');
+        // 1. Aplica os filtros e obtém a Query Builder
+        // Passamos 'true' no segundo parametro para indicar que queremos a lista de filtros legível
+        [$query, $filtrosLegiveis] = $this->aplicarFiltros($request);
 
-        // ========== FILTROS PARA RELATÓRIO ==========
-
-        // PERÍODO OBRIGATÓRIO: Data do documento
-        if ($request->filled('data_inicio') && $request->filled('data_fim')) {
-            $query->whereBetween('data_documento', [
-                $request->data_inicio,
-                $request->data_fim
-            ]);
+        // 2. Verifica se é exportação
+        if ($request->has('exportar_pdf')) {
+            $documentos = $query->get(); // Pega todos para o PDF
+            return $this->gerarPdfRelatorio($documentos, $filtrosLegiveis);
         }
 
-        // PERÍODO OPCIONAL: Data de cadastro
-        if ($request->filled('cadastro_inicio') && $request->filled('cadastro_fim')) {
-            $query->whereBetween('created_at', [
-                $request->cadastro_inicio,
-                $request->cadastro_fim
-            ]);
-        }
+        // 3. Se não for exportação, pagina para visualizar na tela
+        $documentos = $query->paginate(20)->withQueryString();
+        $categorias = Categoria::all();
 
-        // ========== EXPORTAÇÃO ==========
-        if ($request->has('exportar') && $request->exportar == 'csv') {
-            return $this->exportarRelatorioCSV($query->get());
-        }
-
-        if ($request->has('exportar') && $request->exportar == 'pdf') {
-            return $this->exportarRelatorioPDF($query->get());
-        }
-
-        // ========== VISUALIZAÇÃO NA TELA ==========
-        $documentos = $query->paginate(20);
-
-        return view('documentos.relatorios', compact('documentos'));
+        return view('relatorios.relatorios', compact('documentos', 'categorias', 'filtrosLegiveis'));
     }
 
-
-
-    private function exportarRelatorioCSV($documentos)
+   
+    private function aplicarFiltros(Request $request): array
     {
-        $filename = "relatorio_documentos_" . date('Y-m-d') . ".csv";
+        $query = Documento::where('user_id', Auth::id())
+            ->with(['categoria', 'versoes']); // Eager Loading
 
-        $headers = [
-            'Content-Type' => 'text/csv',
-            'Content-Disposition' => 'attachment; filename="' . $filename . '"',
-        ];
+        $filtrosTexto = []; // Array para guardar os textos dos filtros aplicados
 
-        $callback = function () use ($documentos) {
-            $file = fopen('php://output', 'w');
+        // --- 1. Filtro por Nome ---
+        if ($request->filled('nome')) {
+            $query->where('nome_documento', 'like', '%' . $request->nome . '%');
+            $filtrosTexto[] = "Nome contém: '{$request->nome}'";
+        }
 
-            // Cabeçalho CSV
-            fputcsv($file, [
-                'Nome do Documento',
-                'Data do Documento',
-                'Data de Cadastro',
-                'Categoria',
-                'Tipo',
-                'Tamanho',
-                'Localização Física'
-            ]);
+        // --- 2. Filtro por Categoria ---
+        if ($request->filled('categoria_id')) {
+            $query->where('categoria_id', $request->categoria_id);
+            $catNome = Categoria::find($request->categoria_id)->nome ?? 'N/A';
+            $filtrosTexto[] = "Categoria: {$catNome}";
+        }
 
-            // Dados
-            foreach ($documentos as $doc) {
-                fputcsv($file, [
-                    $doc->nome_documento,
-                    $doc->data_documento->format('d/m/Y'),
-                    $doc->created_at->format('d/m/Y H:i'),
-                    $doc->categoria->nome ?? 'Sem categoria',
-                    strtoupper($doc->extensao),
-                    $doc->tamanhoFormatado(),
-                    $doc->localizacao_fisica ?? 'Não informado'
-                ]);
+        // --- 3. Filtro por Localização Física ---
+        if ($request->filled('localizacao')) {
+            $query->where('localizacao_fisica', 'like', '%' . $request->localizacao . '%');
+            $filtrosTexto[] = "Localização: {$request->localizacao}";
+        }
+
+        // --- 4. Filtro por Tipo (Extensão/Mime) ---
+        if ($request->filled('tipo')) {
+            $tiposMap = [
+                'pdf' => ['application/pdf'],
+                'docx' => ['application/vnd.openxmlformats-officedocument.wordprocessingml.document', 'application/msword'],
+                'img' => ['image/jpeg', 'image/png', 'image/jpg'],
+            ];
+
+            if (isset($tiposMap[$request->tipo])) {
+                $query->whereIn('mime_type', $tiposMap[$request->tipo]);
+                $filtrosTexto[] = "Tipo de arquivo: " . strtoupper($request->tipo);
             }
+        }
 
-            fclose($file);
-        };
+        // --- 5. Datas: Período do Documento ---
+        if ($request->filled('data_doc_inicio')) {
+            $query->whereDate('data_documento', '>=', $request->data_doc_inicio);
+            $filtrosTexto[] = "Data Doc. Início: " . date('d/m/Y', strtotime($request->data_doc_inicio));
+        }
+        if ($request->filled('data_doc_fim')) {
+            $query->whereDate('data_documento', '<=', $request->data_doc_fim);
+            $filtrosTexto[] = "Data Doc. Fim: " . date('d/m/Y', strtotime($request->data_doc_fim));
+        }
 
-        return response()->stream($callback, 200, $headers);
+        // --- 6. Datas: Período de Modificação ---
+        if ($request->filled('modificado_inicio')) {
+            $query->whereDate('updated_at', '>=', $request->modificado_inicio);
+            $filtrosTexto[] = "Modificado após: " . date('d/m/Y', strtotime($request->modificado_inicio));
+        }
+        if ($request->filled('modificado_fim')) {
+            $query->whereDate('updated_at', '<=', $request->modificado_fim);
+            $filtrosTexto[] = "Modificado antes de: " . date('d/m/Y', strtotime($request->modificado_fim));
+        }
+
+        // --- 7. Tamanho (Range em KB) ---
+        // O banco guarda em Bytes. O usuário digita KB.
+        if ($request->filled('tamanho_min')) {
+            $bytes = $request->tamanho_min * 1024;
+            $query->where('tamanho', '>=', $bytes);
+            $filtrosTexto[] = "Tamanho Mín: {$request->tamanho_min} KB";
+        }
+        if ($request->filled('tamanho_max')) {
+            $bytes = $request->tamanho_max * 1024;
+            $query->where('tamanho', '<=', $bytes);
+            $filtrosTexto[] = "Tamanho Máx: {$request->tamanho_max} KB";
+        }
+
+        // Ordenação Padrão
+        $query->orderBy('data_documento', 'desc');
+
+        return [$query, $filtrosTexto];
     }
 
-
-
-    private function exportarRelatorioPDF($documentos)
+    private function gerarPdfRelatorio($documentos, $filtrosTexto)
     {
         $data = [
             'documentos' => $documentos,
-            'data_geracao' => now()->format('d/m/Y H:i'),
+            'filtros' => $filtrosTexto,
+            'data_geracao' => Carbon::now()->format('d/m/Y H:i'),
             'usuario' => Auth::user()->name,
         ];
 
-        $pdf = Pdf::loadView('documentos.relatorio-pdf', $data);
+        $pdf = Pdf::loadView('relatorios.relatorioPDF', $data);
 
-        return $pdf->download('relatorio_documentos_' . date('Y-m-d') . '.pdf');
+        // Define papel paisagem para caber mais colunas se necessário
+        $pdf->setPaper('a4', 'landscape');
+
+        return $pdf->download('relatorio_avancado_' . date('Y-m-d_His') . '.pdf');
     }
-
-
 
     public function visualizarArquivo(Documento $documento)
     {
@@ -452,18 +487,141 @@ class DocumentoController extends Controller
             abort(403, 'Acesso não autorizado');
         }
 
-        // Caminho físico do arquivo no servidor
-        $caminho = storage_path('app/public/' . $documento->arquivo_path);
+        // Obtém a versão mais recente do documento
+        $versaoAtual = $documento->ultimaVersao();
+
+        // Se existir versão, usa o arquivo da versão; senão, usa o arquivo do documento original
+        if ($versaoAtual) {
+            $caminho = storage_path('app/public/' . $versaoAtual->arquivo_path);
+            $mimeType = $versaoAtual->mime_type;
+        } else {
+            $caminho = storage_path('app/public/' . $documento->arquivo_path);
+            $mimeType = $documento->mime_type;
+        }
 
         // Verifica se o arquivo existe
         if (!file_exists($caminho)) {
-            abort(404, 'Arquivo não encontrado');
+            abort(404, 'Arquivo não encontrado: ' . $caminho);
+        }
+
+        // Para documentos Office (DOC/DOCX/XLSX/PPTX), converte para PDF e exibe no navegador
+        if ($this->isOfficeDocumentMime($mimeType)) {
+            $pdfConvertido = $this->tryConvertOfficeToPdfCached($caminho);
+            if ($pdfConvertido && file_exists($pdfConvertido)) {
+                $caminho = $pdfConvertido;
+                $mimeType = 'application/pdf';
+            }
         }
 
         // Serve o arquivo DIRETAMENTE do servidor para o navegador
         return response()->file($caminho, [
-            'Content-Type' => $documento->mime_type,
+            'Content-Type' => $mimeType,
             'Content-Disposition' => 'inline' // Mostra no navegador, não força download
         ]);
+    }
+
+    private function isOfficeDocumentMime(?string $mimeType): bool
+    {
+        if (!$mimeType) {
+            return false;
+        }
+
+        return in_array($mimeType, [
+            'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+            'application/msword',
+            'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            'application/vnd.ms-excel',
+            'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+            'application/vnd.ms-powerpoint',
+        ], true);
+    }
+
+    private function tryConvertOfficeToPdfCached(string $inputPath): ?string
+    {
+        try {
+            $mtime = @filemtime($inputPath) ?: time();
+            $hash = sha1($inputPath . '|' . $mtime);
+
+            $outDir = storage_path('app/temp/previews/' . $hash);
+            if (!is_dir($outDir)) {
+                mkdir($outDir, 0755, true);
+            }
+
+            $expectedPdf = $outDir . DIRECTORY_SEPARATOR . pathinfo($inputPath, PATHINFO_FILENAME) . '.pdf';
+            if (file_exists($expectedPdf)) {
+                return $expectedPdf;
+            }
+
+            $profileDir = storage_path('app/temp/lo-profile/' . $hash);
+            if (!is_dir($profileDir)) {
+                mkdir($profileDir, 0755, true);
+            }
+
+            $soffice = $this->libreOfficeSofficePath();
+            $userInstallation = '-env:UserInstallation=' . $this->windowsPathToFileUri($profileDir);
+
+            $process = new Process([
+                $soffice,
+                '--headless',
+                '--nologo',
+                '--nolockcheck',
+                '--norestore',
+                '--invisible',
+                '--convert-to',
+                'pdf',
+                '--outdir',
+                $outDir,
+                $userInstallation,
+                $inputPath,
+            ]);
+            $process->setTimeout(30);
+            $process->run();
+
+            if (!$process->isSuccessful()) {
+                Log::warning('LibreOffice falhou ao converter para PDF', [
+                    'input' => $inputPath,
+                    'outDir' => $outDir,
+                    'exitCode' => $process->getExitCode(),
+                    'error' => $process->getErrorOutput(),
+                    'output' => $process->getOutput(),
+                ]);
+            }
+
+            if (file_exists($expectedPdf)) {
+                return $expectedPdf;
+            }
+
+            $candidatos = glob($outDir . DIRECTORY_SEPARATOR . '*.pdf') ?: [];
+            return $candidatos[0] ?? null;
+        } catch (\Throwable $e) {
+            Log::error('Erro ao converter Office para PDF', [
+                'input' => $inputPath,
+                'exception' => $e->getMessage(),
+            ]);
+            return null;
+        }
+    }
+
+    private function libreOfficeSofficePath(): string
+    {
+        $caminhoPadrao = 'C:\\Program Files\\LibreOffice\\program\\soffice.exe';
+        if (file_exists($caminhoPadrao)) {
+            return $caminhoPadrao;
+        }
+
+        // fallback para quando estiver no PATH
+        return 'soffice';
+    }
+
+    private function windowsPathToFileUri(string $path): string
+    {
+        $normalized = str_replace('\\', '/', $path);
+        // Garantir formato file:///C:/...
+        if (preg_match('/^[A-Za-z]:\//', $normalized) === 1) {
+            $normalized = '/' . $normalized;
+        }
+        // Espaços precisam ser %20 no argumento -env
+        $normalized = str_replace(' ', '%20', $normalized);
+        return 'file://' . $normalized;
     }
 }

@@ -10,8 +10,11 @@ return new class extends Migration
     {
         Schema::create('categorias', function (Blueprint $table) {
             $table->id();
-            $table->string('nome')->unique();
+            $table->foreignId('user_id')->constrained('users')->onDelete('cascade');
+            $table->string('nome');
             $table->timestamps();
+            
+            $table->unique(['user_id', 'nome']);
         });
     }
 

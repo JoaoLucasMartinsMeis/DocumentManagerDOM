@@ -20,7 +20,8 @@
     @vite([
         'resources/css/app.css',
         'resources/css/dashboard.css',
-        'resources/js/app.js'
+        'resources/js/app.js',
+        'resources/js/viewer.js'
     ])
 
     @stack('styles')
@@ -30,9 +31,9 @@
     @include('partials.header')
     @include('partials.sidebar')
 
-    <main class="app-main">
-        <div class="container-max">
-            @include('partials.alerts')
+<main class="app-main">
+        <div class="container-max">    
+            @include('partials.notification')
             @yield('content')
         </div>
     </main>

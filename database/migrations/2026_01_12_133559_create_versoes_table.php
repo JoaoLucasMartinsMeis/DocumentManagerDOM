@@ -12,7 +12,6 @@ return new class extends Migration {
             $table->id();
             $table->string('arquivo_path');
             $table->integer('numero_versao');
-            $table->string('observacoes')->nullable();
             $table->unsignedBigInteger('tamanho')->nullable();
             $table->string('mime_type');
 

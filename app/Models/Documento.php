@@ -73,17 +73,30 @@ class Documento extends Model
         return round($bytes, 2) . ' ' . $units[$i];
     }
 
+    public function tamanhoEmKB()
+    {
+        $bytes = $this->tamanho;
+        $kb = $bytes / 1024;
+        return round($kb, 2) . ' KB';
+    }
+
     public function icone()
     {
         $mimeToIcon = [
-            'application/pdf' => '📕',
-            'application/vnd.openxmlformats-officedocument.wordprocessingml.document' => '📘',
-            'image/png' => '🖼️',
-            'image/jpeg' => '🖼️',
-            'image/jpg' => '🖼️',
+            'application/pdf' => '<i class="fas fa-file-pdf" style="color: #d32f2f; font-size: 1.5em;"></i>',
+            'application/vnd.openxmlformats-officedocument.wordprocessingml.document' => '<i class="fas fa-file-word" style="color: #2196F3; font-size: 1.5em;"></i>',
+            'application/msword' => '<i class="fas fa-file-word" style="color: #2196F3; font-size: 1.5em;"></i>',
+            'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' => '<i class="fas fa-file-excel" style="color: #4CAF50; font-size: 1.5em;"></i>',
+            'application/vnd.ms-excel' => '<i class="fas fa-file-excel" style="color: #4CAF50; font-size: 1.5em;"></i>',
+            'application/vnd.openxmlformats-officedocument.presentationml.presentation' => '<i class="fas fa-file-powerpoint" style="color: #FF6D00; font-size: 1.5em;"></i>',
+            'application/vnd.ms-powerpoint' => '<i class="fas fa-file-powerpoint" style="color: #FF6D00; font-size: 1.5em;"></i>',
+            'image/png' => '<i class="fas fa-image" style="color: #9C27B0; font-size: 1.5em;"></i>',
+            'image/jpeg' => '<i class="fas fa-image" style="color: #9C27B0; font-size: 1.5em;"></i>',
+            'image/jpg' => '<i class="fas fa-image" style="color: #9C27B0; font-size: 1.5em;"></i>',
+            'text/plain' => '<i class="fas fa-file-alt" style="color: #616161; font-size: 1.5em;"></i>',
         ];
 
-        return $mimeToIcon[$this->mime_type] ?? '📄';
+        return $mimeToIcon[$this->mime_type] ?? '<i class="fas fa-file" style="color: #9370DB; font-size: 1.5em;"></i>';
     }
 
     public function podeVisualizar()

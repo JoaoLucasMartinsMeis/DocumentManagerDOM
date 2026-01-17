@@ -4,12 +4,19 @@ namespace App\Http\Controllers;
 
 use App\Models\Categoria;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 
 class CategoriaController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
-        $categorias = Categoria::orderBy('nome')->get();
+        $query = Categoria::where('user_id', Auth::id());
+
+        if ($request->has('search')) {
+            $query->where('nome', 'like', '%' . $request->search . '%');
+        }
+
+        $categorias = $query->orderBy('nome')->paginate(10);
 
         return view('categorias.index', compact('categorias'));
     }
@@ -22,11 +29,12 @@ class CategoriaController extends Controller
     public function store(Request $request)
     {
         $request->validate([
-            'nome' => 'required|string|max:255|unique:categorias,nome',
+            'nome' => 'required|string|max:255|unique:categorias,nome,NULL,id,user_id,' . Auth::id(),
         ]);
 
         Categoria::create([
             'nome' => $request->nome,
+            'user_id' => Auth::id(),
         ]);
 
         return redirect()
@@ -36,13 +44,23 @@ class CategoriaController extends Controller
 
     public function edit(Categoria $categoria)
     {
+        // Verifica se o usuário logado é o proprietário da categoria
+        if ($categoria->user_id !== Auth::id()) {
+            abort(403, 'Não autorizado');
+        }
+
         return view('categorias.edit', compact('categoria'));
     }
 
     public function update(Request $request, Categoria $categoria)
     {
+        // Verifica se o usuário logado é o proprietário da categoria
+        if ($categoria->user_id !== Auth::id()) {
+            abort(403, 'Não autorizado');
+        }
+
         $request->validate([
-            'nome' => 'required|string|max:255|unique:categorias,nome,' . $categoria->id,
+            'nome' => 'required|string|max:255|unique:categorias,nome,' . $categoria->id . ',id,user_id,' . Auth::id(),
         ]);
 
         $categoria->update([
@@ -56,6 +74,11 @@ class CategoriaController extends Controller
 
     public function destroy(Categoria $categoria)
     {
+        // Verifica se o usuário logado é o proprietário da categoria
+        if ($categoria->user_id !== Auth::id()) {
+            abort(403, 'Não autorizado');
+        }
+
         if ($categoria->documentos()->exists()) {
             return redirect()
                 ->back()
